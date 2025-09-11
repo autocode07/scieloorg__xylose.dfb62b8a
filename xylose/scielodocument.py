@@ -363,26 +363,6 @@ class Journal(object):
 
 class Article(object):
 
-    def __init__(self, data, iso_format=None):
-        """
-        Create an Aricle object given a isis2json type 3 SciELO document.
-
-        Keyword arguments:
-        iso_format -- the language iso format for methods that retrieve content
-        identified by language.
-        ['iso 639-2', 'iso 639-1', None]
-        """
-
-        if not iso_format in allowed_formats:
-            raise ValueError('Language format not allowed ({0})'.format(iso_format))
-
-        self._iso_format = iso_format
-        self.data = data
-        self.print_issn = None
-        self.electronic_issn = None
-        self._journal = None
-        self._citations = None
-
     @property
     def journal(self):
 
@@ -557,28 +537,6 @@ class Article(object):
         return self.journal.subject_areas
 
     @property
-    def wos_subject_areas(self):
-        """
-        This method retrieves the Wob of Sciences subject areas of the given
-        journal, if it exists.
-        This method deals with the legacy fields (854).
-        """
-        warnings.warn("deprecated, use journal.wos_subject_areas", DeprecationWarning)
-
-        return self.journal.wos_subject_areas
-
-    @property
-    def wos_citation_indexes(self):
-        """
-        This method retrieves the Wob of Sciences Citation Indexes of the given
-        journal, if it exists.
-        This method deals with the legacy fields (851).
-        """
-        warnings.warn("deprecated, use journal.wos_citation_index", DeprecationWarning)
-
-        return self.journal.wos_citation_indexes
-
-    @property
     def publisher_name(self):
         """
         This method retrieves the publisher name of the given article,
@@ -666,16 +624,6 @@ class Article(object):
         return tools.get_publication_date(self.data['article']['v91'][0]['_'])
 
     @property
-    def receive_date(self):
-        """
-        This method retrieves the receive date of the given article, if it exist.
-        This method deals with the legacy fields (112).
-        """
-        if 'v112' in self.data['article']:
-            return tools.get_publication_date(self.data['article']['v112'][0]['_'])
-        return None
-
-    @property
     def acceptance_date(self):
         """
         This method retrieves the acceptance date of the given article, if it exist.
@@ -693,16 +641,6 @@ class Article(object):
         """
         if 'v116' in self.data['article']:
             return tools.get_publication_date(self.data['article']['v116'][0]['_'])
-        return None
-
-    @property
-    def ahead_publication_date(self):
-        """
-        This method retrieves the ahead of print date of the given article, if it exist.
-        This method deals with the legacy fields (223).
-        """
-        if 'v223' in self.data['article']:
-            return tools.get_publication_date(self.data['article']['v223'][0]['_'])
         return None
 
     @property
@@ -744,15 +682,6 @@ class Article(object):
             return None
 
         return sponsors
-
-    @property
-    def volume(self):
-        """
-        This method retrieves the issue volume of the given article, if it exists.
-        This method deals with the legacy fields (31).
-        """
-        if 'v31' in self.data['article']:
-            return self.data['article']['v31'][0]['_']
 
     @property
     def issue(self):
@@ -1103,18 +1032,6 @@ class Article(object):
                 language
             )
 
-    def html_url(self, language='en'):
-        """
-        This method retrieves the html url of the given article.
-        """
-        if self.scielo_domain:
-            return "http://{0}/scielo.php?script=sci_arttext&pid={1}&lng={2}&tlng={3}".format(
-                self.scielo_domain,
-                self.publisher_id,
-                language,
-                language
-            )
-
     def issue_url(self, language='en'):
         """
         This method retrieves the issue url of the given article.
@@ -1161,15 +1078,6 @@ class Article(object):
         warnings.warn("deprecated, use journal.any_issn", DeprecationWarning)
 
         return self.journal.any_issn(priority=priority)
-
-    @property
-    def thesis_degree(self):
-        """
-        This method retrieves the thesis degree of the given document, If it exists.
-        This method deals with the legacy fields (51).
-        """
-        if 'v51' in self.data['article']:
-            return self.data['article']['v51'][0]['_']
 
     @property
     def thesis_organization(self):
