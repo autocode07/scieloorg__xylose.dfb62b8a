@@ -38,6 +38,95 @@ def html_decode(string):
 
 class Journal(object):
 
+    @property
+    def update_date(self):
+        """
+        This method retrieves the update date of the given journal, if it exists.
+        This method deals with the legacy fields (941).
+        """
+
+        return tools.get_publication_date(self.data['v941'][0]['_'])
+
+    @property
+    def title_nlm(self):
+        """
+        This method retrieves the journal title registered in the PubMed Central
+        of the given article, if it exists.
+        This method deals with the legacy fields (421).
+        """
+
+        if 'v421' in self.data:
+            return self.data['v421'][0]['_']
+
+    @property
+    def publisher_name(self):
+        """
+        This method retrieves the publisher name of the given article,
+        if it exists.
+        This method deals with the legacy fields (480).
+        """
+
+        if 'v480' in self.data:
+            return self.data['v480'][0]['_']
+
+    @property
+    def subject_areas(self):
+        """
+        This method retrieves the subject areas of the given article,
+        if it exists.
+        The subject areas are based on the journal subject areas.
+        This method deals with the legacy fields (441).
+        """
+
+        if 'v441' in self.data:
+            return [area['_'] for area in self.data['v441']]
+
+    def url(self, language='en'):
+        """
+        This method retrieves the journal url of the given article.
+        """
+
+        if self.scielo_domain:
+            return "http://{0}/scielo.php?script=sci_serial&pid={1}&lng={2}".format(
+                self.scielo_domain,
+                self.scielo_issn,
+                language
+            )
+
+    @property
+    def title(self):
+        """
+        This method retrieves the journal_title of the given article,
+        if it exists.
+        This method deals with the legacy fields (100).
+        """
+
+        if 'v100' in self.data:
+            return self.data['v100'][0]['_']
+
+    @property
+    def languages(self):
+        """
+        This method retrieves a list of possible languages that the journal
+        publishes the fulltexts.
+        This method deals with the legacy fields (v350).
+        """
+        if 'v350' in self.data:
+            langs = [i['_'] for i in self.data['v350'] if i['_'] in choices.ISO639_1_to_2.keys()]
+            if len(langs) > 0:
+                return langs
+
+    @property
+    def scielo_issn(self):
+        """
+        This method retrieves the original language of the given article.
+        This method deals with the legacy fields (v400).
+        """
+        if not 'v400' in self.data:
+            return None
+
+        return self.data['v400'][0]['_']
+
     def __init__(self, data, iso_format=None):
         """
         Create an Journal object given a isis2json type 3 SciELO document.
@@ -56,30 +145,19 @@ class Journal(object):
         self.electronic_issn = None
         self._load_issn()
 
-    def _load_issn(self):
+    @property
+    def collection_acronym(self):
         """
-        This method creates an object level attributes (print_issn and/or
-        electronic issn), according to the given metadata.
-        This method deal with the legacy datamodel fields (935, 400, 35) where:
+        This method retrieves the collection of the given journal,
+        if it exists.
+        This method deals with the legacy fields (v992).
         """
-        if not 'v35' in self.data:
-            return None
 
-        # ISSN and Other Complex Stuffs from the old version
-        if not 'v935' in self.data:  # Old fashion ISSN persistance style
-            if self.data['v35'][0]['_'] == "PRINT":
-                self.print_issn = self.data['v400'][0]['_']
+        if 'v992' in self.data:
+            if isinstance(self.data['v992'], list):
+                return self.data['v992'][0]['_']
             else:
-                self.electronic_issn = self.data['v400'][0]['_']
-        else:  # New ISSN persistance style
-            if self.data['v35'][0]['_'] == "PRINT":
-                self.print_issn = self.data['v935'][0]['_']
-                if self.data['v935'][0]['_'] != self.data['v400'][0]['_']:
-                    self.electronic_issn = self.data['v400'][0]['_']
-            else:
-                self.electronic_issn = self.data['v935'][0]['_']
-                if self.data['v935'][0]['_'] != self.data['v400'][0]['_']:
-                    self.print_issn = self.data['v400'][0]['_']
+                return self.data['v992']
 
     @property
     def permissions(self):
@@ -109,46 +187,95 @@ class Journal(object):
         return data
 
     @property
-    def languages(self):
+    def abbreviated_title(self):
         """
-        This method retrieves a list of possible languages that the journal
-        publishes the fulltexts.
-        This method deals with the legacy fields (v350).
+        This method retrieves the journal abbreviated title of the given article, if it exists.
+        This method deals with the legacy fields (150).
         """
-        if 'v350' in self.data:
-            langs = [i['_'] for i in self.data['v350'] if i['_'] in choices.ISO639_1_to_2.keys()]
-            if len(langs) > 0:
-                return langs
+        if 'v150' in self.data:
+            return self.data['v150'][0]['_']
 
-    @property
-    def collection_acronym(self):
+    def _load_issn(self):
         """
-        This method retrieves the collection of the given journal,
-        if it exists.
-        This method deals with the legacy fields (v992).
+        This method creates an object level attributes (print_issn and/or
+        electronic issn), according to the given metadata.
+        This method deal with the legacy datamodel fields (935, 400, 35) where:
         """
+        if not 'v35' in self.data:
+            return None
 
-        if 'v992' in self.data:
-            if isinstance(self.data['v992'], list):
-                return self.data['v992'][0]['_']
+        # ISSN and Other Complex Stuffs from the old version
+        if not 'v935' in self.data:  # Old fashion ISSN persistance style
+            if self.data['v35'][0]['_'] == "PRINT":
+                self.print_issn = self.data['v400'][0]['_']
             else:
-                return self.data['v992']
+                self.electronic_issn = self.data['v400'][0]['_']
+        else:  # New ISSN persistance style
+            if self.data['v35'][0]['_'] == "PRINT":
+                self.print_issn = self.data['v935'][0]['_']
+                if self.data['v935'][0]['_'] != self.data['v400'][0]['_']:
+                    self.electronic_issn = self.data['v400'][0]['_']
+            else:
+                self.electronic_issn = self.data['v935'][0]['_']
+                if self.data['v935'][0]['_'] != self.data['v400'][0]['_']:
+                    self.print_issn = self.data['v400'][0]['_']
 
     @property
-    def scielo_domain(self):
+    def publisher_loc(self):
         """
-        This method retrieves the collection domains of the given journal, if it exists.
-        This method deals with the legacy fields (690).
+        This method retrieves the publisher localization of the given article,
+        if it exists.
+        This method deals with the legacy fields (490).
         """
 
-        if self.collection_acronym:
-            return choices.collections.get(
-                self.collection_acronym,
-                [u'Undefined: %s' % self.collection_acronym, None]
-            )[1] or None
+        if 'v490' in self.data:
+            return self.data['v490'][0]['_']
 
-        if 'v690' in self.data:
-            return self.data['v690'][0]['_'].replace('http://', '')
+    @property
+    def wos_subject_areas(self):
+        """
+        This method retrieves the Wob of Sciences subject areas of the given
+        journal, if it exists.
+        This method deals with the legacy fields (854).
+        """
+
+        if 'v854' in self.data:
+            return [area['_'] for area in self.data['v854']]
+
+    @property
+    def acronym(self):
+        """
+        This method retrieves the journal_acronym of the given article,
+        if it exists.
+        This method deals with the legacy fields (68).
+        """
+
+        if 'v68' in self.data:
+            return self.data['v68'][0]['_'].lower()
+
+    @property
+    def creation_date(self):
+        """
+        This method retrieves the creation date of the given journal, if it exists.
+        This method deals with the legacy fields (940).
+        """
+
+        return tools.get_publication_date(self.data['v940'][0]['_'])
+
+    @property
+    def current_status(self):
+        """
+        Fast track to get the current_status.
+        """
+
+        last_change = self.status_history[-1][0]
+
+        same_date_statuses = [i[1] for i in self.status_history if i[0] == last_change]
+
+        if len(same_date_statuses) == 1:
+            return same_date_statuses[0]
+
+        return choices.journal_status.get(self.data['v50'][0]['_'].lower(), 'inprogress')
 
     def any_issn(self, priority=u'electronic'):
         """
@@ -166,135 +293,20 @@ class Journal(object):
                 return self.electronic_issn
 
     @property
-    def scielo_issn(self):
+    def scielo_domain(self):
         """
-        This method retrieves the original language of the given article.
-        This method deals with the legacy fields (v400).
-        """
-        if not 'v400' in self.data:
-            return None
-
-        return self.data['v400'][0]['_']
-
-    def url(self, language='en'):
-        """
-        This method retrieves the journal url of the given article.
+        This method retrieves the collection domains of the given journal, if it exists.
+        This method deals with the legacy fields (690).
         """
 
-        if self.scielo_domain:
-            return "http://{0}/scielo.php?script=sci_serial&pid={1}&lng={2}".format(
-                self.scielo_domain,
-                self.scielo_issn,
-                language
-            )
+        if self.collection_acronym:
+            return choices.collections.get(
+                self.collection_acronym,
+                [u'Undefined: %s' % self.collection_acronym, None]
+            )[1] or None
 
-    @property
-    def subject_areas(self):
-        """
-        This method retrieves the subject areas of the given article,
-        if it exists.
-        The subject areas are based on the journal subject areas.
-        This method deals with the legacy fields (441).
-        """
-
-        if 'v441' in self.data:
-            return [area['_'] for area in self.data['v441']]
-
-    @property
-    def wos_subject_areas(self):
-        """
-        This method retrieves the Wob of Sciences subject areas of the given
-        journal, if it exists.
-        This method deals with the legacy fields (854).
-        """
-
-        if 'v854' in self.data:
-            return [area['_'] for area in self.data['v854']]
-
-    @property
-    def abbreviated_title(self):
-        """
-        This method retrieves the journal abbreviated title of the given article, if it exists.
-        This method deals with the legacy fields (150).
-        """
-        if 'v150' in self.data:
-            return self.data['v150'][0]['_']
-
-    @property
-    def wos_citation_indexes(self):
-        """
-        This method retrieves the Wob of Sciences Citation Indexes of the given
-        journal, if it exists.
-        This method deals with the legacy fields (851).
-        """
-
-        areas = []
-        if 'v851' in self.data:
-            areas += [area['_'] for area in self.data['v851']]
-
-        if 'v852' in self.data:
-            areas += [area['_'] for area in self.data['v852']]
-
-        if 'v853' in self.data:
-            areas += [area['_'] for area in self.data['v853']]
-
-        if not len(areas) == 0:
-            return areas
-
-    @property
-    def publisher_name(self):
-        """
-        This method retrieves the publisher name of the given article,
-        if it exists.
-        This method deals with the legacy fields (480).
-        """
-
-        if 'v480' in self.data:
-            return self.data['v480'][0]['_']
-
-    @property
-    def publisher_loc(self):
-        """
-        This method retrieves the publisher localization of the given article,
-        if it exists.
-        This method deals with the legacy fields (490).
-        """
-
-        if 'v490' in self.data:
-            return self.data['v490'][0]['_']
-
-    @property
-    def title(self):
-        """
-        This method retrieves the journal_title of the given article,
-        if it exists.
-        This method deals with the legacy fields (100).
-        """
-
-        if 'v100' in self.data:
-            return self.data['v100'][0]['_']
-
-    @property
-    def title_nlm(self):
-        """
-        This method retrieves the journal title registered in the PubMed Central
-        of the given article, if it exists.
-        This method deals with the legacy fields (421).
-        """
-
-        if 'v421' in self.data:
-            return self.data['v421'][0]['_']
-
-    @property
-    def acronym(self):
-        """
-        This method retrieves the journal_acronym of the given article,
-        if it exists.
-        This method deals with the legacy fields (68).
-        """
-
-        if 'v68' in self.data:
-            return self.data['v68'][0]['_'].lower()
+        if 'v690' in self.data:
+            return self.data['v690'][0]['_'].replace('http://', '')
 
     @property
     def status_history(self):
@@ -329,37 +341,25 @@ class Journal(object):
         return sorted(history)
 
     @property
-    def current_status(self):
+    def wos_citation_indexes(self):
         """
-        Fast track to get the current_status.
-        """
-
-        last_change = self.status_history[-1][0]
-
-        same_date_statuses = [i[1] for i in self.status_history if i[0] == last_change]
-
-        if len(same_date_statuses) == 1:
-            return same_date_statuses[0]
-
-        return choices.journal_status.get(self.data['v50'][0]['_'].lower(), 'inprogress')
-
-    @property
-    def creation_date(self):
-        """
-        This method retrieves the creation date of the given journal, if it exists.
-        This method deals with the legacy fields (940).
+        This method retrieves the Wob of Sciences Citation Indexes of the given
+        journal, if it exists.
+        This method deals with the legacy fields (851).
         """
 
-        return tools.get_publication_date(self.data['v940'][0]['_'])
+        areas = []
+        if 'v851' in self.data:
+            areas += [area['_'] for area in self.data['v851']]
 
-    @property
-    def update_date(self):
-        """
-        This method retrieves the update date of the given journal, if it exists.
-        This method deals with the legacy fields (941).
-        """
+        if 'v852' in self.data:
+            areas += [area['_'] for area in self.data['v852']]
 
-        return tools.get_publication_date(self.data['v941'][0]['_'])
+        if 'v853' in self.data:
+            areas += [area['_'] for area in self.data['v853']]
+
+        if not len(areas) == 0:
+            return areas
 
 class Article(object):
 
