@@ -36,7 +36,7 @@ def html_decode(string):
         return string
 
 
-class Journal(object):
+class Journal():
 
     def __init__(self, data, iso_format=None):
         """
