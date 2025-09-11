@@ -477,8 +477,7 @@ class Article(object):
         if 'fulltexts' in self.data:
 
             if 'pdf' in self.data['fulltexts']:
-                for lang in self.data['fulltexts']['pdf'].keys():
-                    languages.add(lang)
+                pass
 
             if 'html' in self.data['fulltexts']:
                 for lang in self.data['fulltexts']['html'].keys():
