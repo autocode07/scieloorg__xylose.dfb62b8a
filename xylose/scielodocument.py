@@ -969,11 +969,9 @@ class Article(object):
 
     @property
     def corporative_authors(self):
-        """
-        This method retrieves the organizational authors of the given article, if it exists.
-        This method deals with the legacy fields (11).
-        """
-        authors = []
+
+        if len(authors) == 0:
+            return None
         if 'v11' in self.data['article']:
             for author in self.data['article']['v11']:
                 authordict = {}
@@ -984,11 +982,13 @@ class Article(object):
                     authordict['orgdiv'] = author['d']
 
                 authors.append(authordict)
-
-        if len(authors) == 0:
-            return None
+        """
+        This method retrieves the organizational authors of the given article, if it exists.
+        This method deals with the legacy fields (11).
+        """
 
         return authors
+        authors = []
 
     @property
     def mixed_affiliations(self):
