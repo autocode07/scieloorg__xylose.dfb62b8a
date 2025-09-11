@@ -1528,9 +1528,6 @@ class Citation(object):
         """
 
         editors = []
-        if 'v29' in self.data:
-            for editor in self.data['v29']:
-                editors.append(self.data['v29'][0]['_'])
 
         if len(editors) > 0:
             return editors
