@@ -1208,48 +1208,51 @@ class Article(object):
 
 class Citation(object):
 
-    def __init__(self, data):
-        self.data = data
-        self.publication_type = self._publication_type()
-
-    def _publication_type(self):
+    @property
+    def conference_location(self):
         """
-        This method retrieves the publication type of the citation.
+        If it is a conference citation, this method retrieves the conference location, if it exists.
+        The conference location is presented like it is in the citation. (v56)
         """
 
-        if 'v30' in self.data:
-            return u'article'
-        elif 'v53' in self.data:
-            return u'conference'
-        elif 'v18' in self.data:
-            if 'v51' in self.data:
-                return u'thesis'
-            else:
-                return u'book'
-        elif 'v150' in self.data:
-            return u'patent'
-        elif 'v37' in self.data:
-            return u'link'
-        else:
-            return u'undefined'
+        if self.publication_type == u'conference' and 'v56' in self.data:
+            return self.data['v56'][0]['_']
 
     @property
-    def start_page(self):
+    def issue_title(self):
         """
-        This method retrieves the start page of the citation.
-        This method deals with the legacy fields (514 and 14).
+        This method retrieves the issue title, if it exists. The citation must
+        be an article citation.
         """
 
-        if 'v514' in self.data:
-            if not 'f' in self.data['v514'][0]:
-                return None
+        if self.publication_type in u'article' and 'v33' in self.data:
+            return html_decode(html_decode(self.data['v33'][0]['_']))
 
-            return self.data['v514'][0]['f']
+    @property
+    def publisher_address(self):
+        """
+        This method retrieves the publisher address, if it exists.
+        """
+        address = []
+        if 'v66' in self.data:
+            address.append(self.data['v66'][0]['_'])
+            if 'e' in self.data['v66'][0]:
+                address.append(self.data['v66'][0]['e'])
 
-        if not 'v14' in self.data:
-            return None
+        if 'v67' in self.data:
+            address.append(self.data['v67'][0]['_'])
 
-        return self.data['v14'][0]['_'].split('-')[0]
+        if len(address) > 0:
+            return"; ".join(address)
+
+    @property
+    def link_title(self):
+        """
+        If it is a link citation, this method retrieves the link title, if it exists.
+        """
+
+        if self.publication_type == u'link' and 'v12' in self.data:
+            return self.data['v12'][0]['_']
 
     @property
     def end_page(self):
@@ -1275,29 +1278,67 @@ class Citation(object):
         return splited[1]
 
     @property
-    def pages(self):
+    def thesis_title(self):
         """
-        This method retrieves the start and end page of the citation
-        separeted by hipen.
-        This method deals with the legacy fields (514 and 14).
+        If it is a thesis citation, this method retrieves the thesis title, if it exists.
         """
 
-        if 'v514' in self.data:
-            return '-'.join(sorted([v for v in self.data['v514'][0].values()]))
-
-        if not 'v14' in self.data:
-            return None
-
-        return self.data['v14'][0]['_']
+        if self.publication_type == u'thesis' and 'v18' in self.data:
+            return html_decode(self.data['v18'][0]['_'])
 
     @property
-    def index_number(self):
+    def first_author(self):
         """
-        This method retrieves the index number of the citation. The
-        index number represents the original number given in the article.
+        This property retrieves the first author of the given citation,
+        independent of citation type.
+
+        :returns: dict with keys ``given_names`` and ``surname``
         """
-        if 'v701' in self.data:
-            return int(self.data['v701'][0]['_'])
+
+        if self.authors:
+            return self.authors[0]
+        elif self.monographic_authors:
+            return self.monographic_authors[0]
+
+    @property
+    def thesis_institution(self):
+        """
+        This method retrieves the thesis institutions in the given citation, if
+        it exists.
+        """
+
+        institutions = []
+        if 'v50' in self.data:
+            for institution in self.data['v50']:
+                institutions.append(self.data['v50'][0]['_'])
+
+        if len(institutions) > 0:
+            return institutions
+
+    @property
+    def volume(self):
+        """
+        This method retrieves the book our journal volume number, if it exists.
+        The citation must be a book our an article citation.
+        """
+
+        if self.publication_type in [u'article', u'book']:
+            if 'v31' in self.data:
+                return self.data['v31'][0]['_']
+
+    @property
+    def editor(self):
+        """
+        This method retrieves the editors in the given citation, if it exists.
+        """
+
+        editors = []
+        if 'v29' in self.data:
+            for editor in self.data['v29']:
+                editors.append(self.data['v29'][0]['_'])
+
+        if len(editors) > 0:
+            return editors
 
     @property
     def source(self):
@@ -1313,100 +1354,59 @@ class Citation(object):
             return self.data['v18'][0]['_']
 
     @property
-    def chapter_title(self):
+    def issn(self):
         """
-        If it is a book citation, this method retrieves a chapter title, if it exists.
+        This method retrieves the journal ISSN if it is present in the citation.
+        This method deals with the legacy field v35.
         """
-        if self.publication_type == u'book' and 'v12' in self.data:
-            return html_decode(self.data['v12'][0]['_'])
+
+        if self.publication_type == 'article':
+            return self.data.get('v35', None)
 
     @property
-    def article_title(self):
+    def comment(self):
         """
-        If it is an article citation, this method retrieves the article title, if it exists.
+        This method retrieves the citation comment, mainly used in link citation
+        if exists (v61).
         """
-        if self.publication_type == u'article' and 'v12' in self.data:
-            return html_decode(self.data['v12'][0]['_'])
+
+        if 'v61' in self.data:
+            return self.data['v61'][0]['_']
+
+        if self.publication_type == u'link' and 'v37' in self.data:
+            return u'Available at: <ext-link ext-link-type="uri" ns0:href="{0}">{1}</ext-link>'.format(self.link, self.link)
 
     @property
-    def thesis_title(self):
+    def issn(self):
         """
-        If it is a thesis citation, this method retrieves the thesis title, if it exists.
+        This method retrieves the journal issn, if it is exists. The citation
+        must be an article citation.
         """
 
-        if self.publication_type == u'thesis' and 'v18' in self.data:
-            return html_decode(self.data['v18'][0]['_'])
+        if self.publication_type == u'article' and 'v35' in self.data:
+            return self.data['v35'][0]['_']
+
+    def __init__(self, data):
+        self.data = data
+        self.publication_type = self._publication_type()
 
     @property
-    def conference_title(self):
-        if self.publication_type == u'conference' and 'v12' in self.data:
-            return self.data['v12'][0]['_']
-
-
-    @property
-    def conference_name(self):
+    def start_page(self):
         """
-        If it is a conference citation, this method retrieves the conference name, if it exists.
+        This method retrieves the start page of the citation.
+        This method deals with the legacy fields (514 and 14).
         """
 
-        if self.publication_type == u'conference' and 'v53' in self.data:
-            titles = []
-            for item in self.data['v53']:
-                titles.append(item['_'])
+        if 'v514' in self.data:
+            if not 'f' in self.data['v514'][0]:
+                return None
 
-            return '; '.join(titles)
+            return self.data['v514'][0]['f']
 
-    @property
-    def link_title(self):
-        """
-        If it is a link citation, this method retrieves the link title, if it exists.
-        """
+        if not 'v14' in self.data:
+            return None
 
-        if self.publication_type == u'link' and 'v12' in self.data:
-            return self.data['v12'][0]['_']
-
-    def title(self):
-        """
-        This method returns the first title independent of citation type
-        """
-        type_titles = ['article_title', 'thesis_title', 'conference_title', 'link_title']
-
-        titles = []
-
-        for title in type_titles:
-            if getattr(self, title):
-                titles.append(getattr(self, title))
-
-        return ', '.join(titles)
-
-    @property
-    def conference_sponsor(self):
-        """
-        If it is a conference citation, this method retrieves the conference sponsor, if it exists.
-        The conference sponsor is presented like it is in the citation. (v52)
-        """
-
-        if self.publication_type == u'conference' and 'v52' in self.data:
-            return self.data['v52'][0]['_']
-
-    @property
-    def conference_location(self):
-        """
-        If it is a conference citation, this method retrieves the conference location, if it exists.
-        The conference location is presented like it is in the citation. (v56)
-        """
-
-        if self.publication_type == u'conference' and 'v56' in self.data:
-            return self.data['v56'][0]['_']
-
-    @property
-    def link(self):
-        """
-        This method retrieves a link, if it is exists.
-        """
-
-        if 'v37' in self.data:
-            return self.data['v37'][0]['_']
+        return self.data['v14'][0]['_'].split('-')[0]
 
     @property
     def date(self):
@@ -1427,209 +1427,6 @@ class Citation(object):
             return tools.get_publication_date(self.data['v65'][0]['_'])
 
     @property
-    def edition(self):
-        """
-        This method retrieves the edition, if it is exists. The citation must
-        be a conference or book citation.
-        """
-
-        if self.publication_type in [u'conference', u'book']:
-            if 'v63' in self.data:
-                return self.data['v63'][0]['_']
-
-    @property
-    def first_page(self):
-        return self.start_page
-
-    @property
-    def last_page(self):
-        return self.end_page
-
-    @property
-    def institutions(self):
-        """
-        This method retrieves the institutions in the given citation without
-        care about the citation type (article, book, thesis, conference, etc).
-        """
-
-        institutions = []
-        if 'v11' in self.data:
-            institutions.append(self.data['v11'][0]['_'])
-        if 'v17' in self.data:
-            institutions.append(self.data['v17'][0]['_'])
-        if 'v29' in self.data:
-            institutions.append(self.data['v29'][0]['_'])
-        if 'v50' in self.data:
-            institutions.append(self.data['v50'][0]['_'])
-        if 'v58' in self.data:
-            institutions.append(self.data['v58'][0]['_'])
-
-        if len(institutions) > 0:
-            return institutions
-
-    @property
-    def issn(self):
-        """
-        This method retrieves the journal ISSN if it is present in the citation.
-        This method deals with the legacy field v35.
-        """
-
-        if self.publication_type == 'article':
-            return self.data.get('v35', None)
-
-
-    @property
-    def analytic_institution(self):
-        """
-        This method retrieves the institutions in the given citation. The
-        citation must be an article or book citation, if it exists.
-        """
-        institutions = []
-        if self.publication_type in [u'article', u'book'] and 'v11' in self.data:
-            if 'v11' in self.data:
-                for institution in self.data['v11']:
-                    institutions.append(self.data['v11'][0]['_'])
-
-        if len(institutions) > 0:
-            return institutions
-
-    @property
-    def monographic_institution(self):
-        """
-        This method retrieves the institutions in the given citation. The
-        citation must be a book citation, if it exists.
-        """
-        institutions = []
-        if self.publication_type == u'book' and 'v17' in self.data:
-            if 'v17' in self.data:
-                for institution in self.data['v17']:
-                    institutions.append(self.data['v17'][0]['_'])
-
-        if len(institutions) > 0:
-            return institutions
-
-    @property
-    def sponsor(self):
-        """
-        This method retrieves the sponsors in the given citation, if it exists.
-        """
-        sponsors = []
-        if 'v58' in self.data:
-            for sponsor in self.data['v58']:
-                sponsors.append(self.data['v58'][0]['_'])
-
-        if len(sponsors) > 0:
-            return sponsors
-
-    @property
-    def editor(self):
-        """
-        This method retrieves the editors in the given citation, if it exists.
-        """
-
-        editors = []
-        if 'v29' in self.data:
-            for editor in self.data['v29']:
-                editors.append(self.data['v29'][0]['_'])
-
-        if len(editors) > 0:
-            return editors
-
-    @property
-    def thesis_institution(self):
-        """
-        This method retrieves the thesis institutions in the given citation, if
-        it exists.
-        """
-
-        institutions = []
-        if 'v50' in self.data:
-            for institution in self.data['v50']:
-                institutions.append(self.data['v50'][0]['_'])
-
-        if len(institutions) > 0:
-            return institutions
-
-    @property
-    def comment(self):
-        """
-        This method retrieves the citation comment, mainly used in link citation
-        if exists (v61).
-        """
-
-        if 'v61' in self.data:
-            return self.data['v61'][0]['_']
-
-        if self.publication_type == u'link' and 'v37' in self.data:
-            return u'Available at: <ext-link ext-link-type="uri" ns0:href="{0}">{1}</ext-link>'.format(self.link, self.link)
-
-    @property
-    def mixed_citation(self):
-        if 'v704' in self.data:
-            return self.data['v704'][0]['_'].replace('<mixed-citation>', '').replace('</mixed-citation>', '')
-
-    @property
-    def link_access_date(self):
-        """
-        This method retrieves the citation access date, mainly used in link citation
-        if exists (v109).
-        """
-
-        if 'v109' in self.data:
-            return self.data['v109'][0]['_']
-
-    @property
-    def issn(self):
-        """
-        This method retrieves the journal issn, if it is exists. The citation
-        must be an article citation.
-        """
-
-        if self.publication_type == u'article' and 'v35' in self.data:
-            return self.data['v35'][0]['_']
-
-    @property
-    def isbn(self):
-        """
-        This method retrieves the book isbn, if it is exists. The citation must
-        be a book citation.
-        """
-
-        if self.publication_type == u'book' and 'v69' in self.data:
-            return self.data['v69'][0]['_']
-
-    @property
-    def volume(self):
-        """
-        This method retrieves the book our journal volume number, if it exists.
-        The citation must be a book our an article citation.
-        """
-
-        if self.publication_type in [u'article', u'book']:
-            if 'v31' in self.data:
-                return self.data['v31'][0]['_']
-
-    @property
-    def issue(self):
-        """
-        This method retrieves the journal issue number, if it exists. The
-        citation must be an article citation.
-        """
-
-        if self.publication_type in u'article' and 'v32' in self.data:
-            return self.data['v32'][0]['_']
-
-    @property
-    def issue_title(self):
-        """
-        This method retrieves the issue title, if it exists. The citation must
-        be an article citation.
-        """
-
-        if self.publication_type in u'article' and 'v33' in self.data:
-            return html_decode(html_decode(self.data['v33'][0]['_']))
-
-    @property
     def issue_part(self):
         """
         This method retrieves the issue part, if it exists. The citation must
@@ -1640,34 +1437,9 @@ class Citation(object):
             return html_decode(self.data['v34'][0]['_'])
 
     @property
-    def doi(self):
-        """
-        This method retrieves the citation DOI number, if it exists.
-        """
-
-        if 'v237' in self.data:
-            return self.data['v237'][0]['_']
-
-    @property
-    def authors(self):
-        """
-        This method retrieves the authors of the given citation. These authors
-        may correspond to an article, book analytic, link or thesis.
-        """
-        docs = [u'article', u'book', u'link', u'thesis']
-        authors = []
-        if self.publication_type in docs and 'v10' in self.data:
-            for author in self.data['v10']:
-                authordict = {}
-                if 's' in author:
-                    authordict['surname'] = author['s']
-                if 'n' in author:
-                    authordict['given_names'] = author['n']
-                if 's' in author or 'n' in author:
-                    authors.append(authordict)
-
-        if len(authors) > 0:
-            return authors
+    def mixed_citation(self):
+        if 'v704' in self.data:
+            return self.data['v704'][0]['_'].replace('<mixed-citation>', '').replace('</mixed-citation>', '')
 
     @property
     def monographic_authors(self):
@@ -1691,18 +1463,258 @@ class Citation(object):
             return authors
 
     @property
-    def first_author(self):
+    def institutions(self):
         """
-        This property retrieves the first author of the given citation,
-        independent of citation type.
-
-        :returns: dict with keys ``given_names`` and ``surname``
+        This method retrieves the institutions in the given citation without
+        care about the citation type (article, book, thesis, conference, etc).
         """
 
-        if self.authors:
-            return self.authors[0]
-        elif self.monographic_authors:
-            return self.monographic_authors[0]
+        institutions = []
+        if 'v11' in self.data:
+            institutions.append(self.data['v11'][0]['_'])
+        if 'v17' in self.data:
+            institutions.append(self.data['v17'][0]['_'])
+        if 'v29' in self.data:
+            institutions.append(self.data['v29'][0]['_'])
+        if 'v50' in self.data:
+            institutions.append(self.data['v50'][0]['_'])
+        if 'v58' in self.data:
+            institutions.append(self.data['v58'][0]['_'])
+
+        if len(institutions) > 0:
+            return institutions
+
+    def _publication_type(self):
+        """
+        This method retrieves the publication type of the citation.
+        """
+
+        if 'v30' in self.data:
+            return u'article'
+        elif 'v53' in self.data:
+            return u'conference'
+        elif 'v18' in self.data:
+            if 'v51' in self.data:
+                return u'thesis'
+            else:
+                return u'book'
+        elif 'v150' in self.data:
+            return u'patent'
+        elif 'v37' in self.data:
+            return u'link'
+        else:
+            return u'undefined'
+
+
+    @property
+    def conference_name(self):
+        """
+        If it is a conference citation, this method retrieves the conference name, if it exists.
+        """
+
+        if self.publication_type == u'conference' and 'v53' in self.data:
+            titles = []
+            for item in self.data['v53']:
+                titles.append(item['_'])
+
+            return '; '.join(titles)
+
+    @property
+    def chapter_title(self):
+        """
+        If it is a book citation, this method retrieves a chapter title, if it exists.
+        """
+        if self.publication_type == u'book' and 'v12' in self.data:
+            return html_decode(self.data['v12'][0]['_'])
+
+    @property
+    def conference_title(self):
+        if self.publication_type == u'conference' and 'v12' in self.data:
+            return self.data['v12'][0]['_']
+
+    @property
+    def doi(self):
+        """
+        This method retrieves the citation DOI number, if it exists.
+        """
+
+        if 'v237' in self.data:
+            return self.data['v237'][0]['_']
+
+    @property
+    def edition(self):
+        """
+        This method retrieves the edition, if it is exists. The citation must
+        be a conference or book citation.
+        """
+
+        if self.publication_type in [u'conference', u'book']:
+            if 'v63' in self.data:
+                return self.data['v63'][0]['_']
+
+    @property
+    def isbn(self):
+        """
+        This method retrieves the book isbn, if it is exists. The citation must
+        be a book citation.
+        """
+
+        if self.publication_type == u'book' and 'v69' in self.data:
+            return self.data['v69'][0]['_']
+
+    @property
+    def index_number(self):
+        """
+        This method retrieves the index number of the citation. The
+        index number represents the original number given in the article.
+        """
+        if 'v701' in self.data:
+            return int(self.data['v701'][0]['_'])
+
+    @property
+    def monographic_institution(self):
+        """
+        This method retrieves the institutions in the given citation. The
+        citation must be a book citation, if it exists.
+        """
+        institutions = []
+        if self.publication_type == u'book' and 'v17' in self.data:
+            if 'v17' in self.data:
+                for institution in self.data['v17']:
+                    institutions.append(self.data['v17'][0]['_'])
+
+        if len(institutions) > 0:
+            return institutions
+
+    @property
+    def article_title(self):
+        """
+        If it is an article citation, this method retrieves the article title, if it exists.
+        """
+        if self.publication_type == u'article' and 'v12' in self.data:
+            return html_decode(self.data['v12'][0]['_'])
+
+    @property
+    def publisher(self):
+        """
+        This method retrieves the publisher name, if it exists.
+        """
+        if 'v62' in self.data:
+            return self.data['v62'][0]['_']
+
+
+    @property
+    def analytic_institution(self):
+        """
+        This method retrieves the institutions in the given citation. The
+        citation must be an article or book citation, if it exists.
+        """
+        institutions = []
+        if self.publication_type in [u'article', u'book'] and 'v11' in self.data:
+            if 'v11' in self.data:
+                for institution in self.data['v11']:
+                    institutions.append(self.data['v11'][0]['_'])
+
+        if len(institutions) > 0:
+            return institutions
+
+    @property
+    def link_access_date(self):
+        """
+        This method retrieves the citation access date, mainly used in link citation
+        if exists (v109).
+        """
+
+        if 'v109' in self.data:
+            return self.data['v109'][0]['_']
+
+    @property
+    def pages(self):
+        """
+        This method retrieves the start and end page of the citation
+        separeted by hipen.
+        This method deals with the legacy fields (514 and 14).
+        """
+
+        if 'v514' in self.data:
+            return '-'.join(sorted([v for v in self.data['v514'][0].values()]))
+
+        if not 'v14' in self.data:
+            return None
+
+        return self.data['v14'][0]['_']
+
+    @property
+    def authors(self):
+        """
+        This method retrieves the authors of the given citation. These authors
+        may correspond to an article, book analytic, link or thesis.
+        """
+        docs = [u'article', u'book', u'link', u'thesis']
+        authors = []
+        if self.publication_type in docs and 'v10' in self.data:
+            for author in self.data['v10']:
+                authordict = {}
+                if 's' in author:
+                    authordict['surname'] = author['s']
+                if 'n' in author:
+                    authordict['given_names'] = author['n']
+                if 's' in author or 'n' in author:
+                    authors.append(authordict)
+
+        if len(authors) > 0:
+            return authors
+
+    @property
+    def first_page(self):
+        return self.start_page
+
+    def title(self):
+        """
+        This method returns the first title independent of citation type
+        """
+        type_titles = ['article_title', 'thesis_title', 'conference_title', 'link_title']
+
+        titles = []
+
+        for title in type_titles:
+            if getattr(self, title):
+                titles.append(getattr(self, title))
+
+        return ', '.join(titles)
+
+    @property
+    def sponsor(self):
+        """
+        This method retrieves the sponsors in the given citation, if it exists.
+        """
+        sponsors = []
+        if 'v58' in self.data:
+            for sponsor in self.data['v58']:
+                sponsors.append(self.data['v58'][0]['_'])
+
+        if len(sponsors) > 0:
+            return sponsors
+
+    @property
+    def conference_sponsor(self):
+        """
+        If it is a conference citation, this method retrieves the conference sponsor, if it exists.
+        The conference sponsor is presented like it is in the citation. (v52)
+        """
+
+        if self.publication_type == u'conference' and 'v52' in self.data:
+            return self.data['v52'][0]['_']
+
+    @property
+    def issue(self):
+        """
+        This method retrieves the journal issue number, if it exists. The
+        citation must be an article citation.
+        """
+
+        if self.publication_type in u'article' and 'v32' in self.data:
+            return self.data['v32'][0]['_']
 
     @property
     def serie(self):
@@ -1715,26 +1727,14 @@ class Citation(object):
             return html_decode(self.data['v25'][0]['_'])
 
     @property
-    def publisher(self):
-        """
-        This method retrieves the publisher name, if it exists.
-        """
-        if 'v62' in self.data:
-            return self.data['v62'][0]['_']
+    def last_page(self):
+        return self.end_page
 
     @property
-    def publisher_address(self):
+    def link(self):
         """
-        This method retrieves the publisher address, if it exists.
+        This method retrieves a link, if it is exists.
         """
-        address = []
-        if 'v66' in self.data:
-            address.append(self.data['v66'][0]['_'])
-            if 'e' in self.data['v66'][0]:
-                address.append(self.data['v66'][0]['e'])
 
-        if 'v67' in self.data:
-            address.append(self.data['v67'][0]['_'])
-
-        if len(address) > 0:
-            return"; ".join(address)
+        if 'v37' in self.data:
+            return self.data['v37'][0]['_']
