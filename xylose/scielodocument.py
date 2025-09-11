@@ -1356,15 +1356,6 @@ class Citation(object):
 
             return '; '.join(titles)
 
-    @property
-    def link_title(self):
-        """
-        If it is a link citation, this method retrieves the link title, if it exists.
-        """
-
-        if self.publication_type == u'link' and 'v12' in self.data:
-            return self.data['v12'][0]['_']
-
     def title(self):
         """
         This method returns the first title independent of citation type
@@ -1509,19 +1500,6 @@ class Citation(object):
             return institutions
 
     @property
-    def sponsor(self):
-        """
-        This method retrieves the sponsors in the given citation, if it exists.
-        """
-        sponsors = []
-        if 'v58' in self.data:
-            for sponsor in self.data['v58']:
-                sponsors.append(self.data['v58'][0]['_'])
-
-        if len(sponsors) > 0:
-            return sponsors
-
-    @property
     def editor(self):
         """
         This method retrieves the editors in the given citation, if it exists.
@@ -1534,21 +1512,6 @@ class Citation(object):
 
         if len(editors) > 0:
             return editors
-
-    @property
-    def thesis_institution(self):
-        """
-        This method retrieves the thesis institutions in the given citation, if
-        it exists.
-        """
-
-        institutions = []
-        if 'v50' in self.data:
-            for institution in self.data['v50']:
-                institutions.append(self.data['v50'][0]['_'])
-
-        if len(institutions) > 0:
-            return institutions
 
     @property
     def comment(self):
@@ -1620,16 +1583,6 @@ class Citation(object):
             return self.data['v32'][0]['_']
 
     @property
-    def issue_title(self):
-        """
-        This method retrieves the issue title, if it exists. The citation must
-        be an article citation.
-        """
-
-        if self.publication_type in u'article' and 'v33' in self.data:
-            return html_decode(html_decode(self.data['v33'][0]['_']))
-
-    @property
     def issue_part(self):
         """
         This method retrieves the issue part, if it exists. The citation must
@@ -1638,15 +1591,6 @@ class Citation(object):
 
         if self.publication_type in u'article' and 'v34' in self.data:
             return html_decode(self.data['v34'][0]['_'])
-
-    @property
-    def doi(self):
-        """
-        This method retrieves the citation DOI number, if it exists.
-        """
-
-        if 'v237' in self.data:
-            return self.data['v237'][0]['_']
 
     @property
     def authors(self):
@@ -1703,16 +1647,6 @@ class Citation(object):
             return self.authors[0]
         elif self.monographic_authors:
             return self.monographic_authors[0]
-
-    @property
-    def serie(self):
-        """
-        This method retrieves the series title. The serie title must be in a book, article or
-        conference citation.
-        """
-        docs = [u'conference', u'book', u'article']
-        if self.publication_type in docs and 'v25' in self.data:
-            return html_decode(self.data['v25'][0]['_'])
 
     @property
     def publisher(self):
