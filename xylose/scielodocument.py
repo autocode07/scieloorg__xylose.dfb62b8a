@@ -51,7 +51,6 @@ class Journal(object):
             raise ValueError('Language format not allowed ({0})'.format(iso_format))
 
         self._iso_format = iso_format
-        self.data = data
         self.print_issn = None
         self.electronic_issn = None
         self._load_issn()
