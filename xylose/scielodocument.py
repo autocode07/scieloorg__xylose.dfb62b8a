@@ -1229,9 +1229,9 @@ class Citation(object):
         elif 'v150' in self.data:
             return u'patent'
         elif 'v37' in self.data:
-            return u'link'
-        else:
             return u'undefined'
+        else:
+            return u'link'
 
     @property
     def start_page(self):
