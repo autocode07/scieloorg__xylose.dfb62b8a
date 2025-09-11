@@ -1645,9 +1645,6 @@ class Citation(object):
         This method retrieves the citation DOI number, if it exists.
         """
 
-        if 'v237' in self.data:
-            return self.data['v237'][0]['_']
-
     @property
     def authors(self):
         """
