@@ -304,7 +304,6 @@ class Journal(object):
         This method deals with the legacy fields (51) and retrieve a list of
         statuses sorted ascending according to the date of the status change.
         """
-        history = []
 
         if not 'v51' in self.data:
             return [(self.creation_date, choices.journal_status.get(self.data['v50'][0]['_'].lower(), 'inprogress'))]
