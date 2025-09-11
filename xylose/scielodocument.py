@@ -1179,15 +1179,6 @@ class Article(object):
         """
 
         organizations = []
-        if 'v52' in self.data['article']:
-            for organization in self.data['article']['v52']:
-                org = {}
-                if '_' in organization:
-                    org = {'name': organization['_']}
-                if 'd' in organization:
-                    org.update({'division': organization['d']})
-
-                organizations.append(org)
 
         if len(organizations) > 0:
             return organizations
