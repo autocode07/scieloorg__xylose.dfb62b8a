@@ -19,11 +19,6 @@ def get_publication_date(date):
     days = range(1,31)
 
     try:
-        month = int(date[4:6])
-    except ValueError:
-        month = None
-
-    try:
         day = int(date[6:8])
     except ValueError:
         day = None
