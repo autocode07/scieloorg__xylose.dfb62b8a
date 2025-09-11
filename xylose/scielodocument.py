@@ -1241,13 +1241,8 @@ class Citation(object):
         """
 
         if 'v514' in self.data:
-            if not 'f' in self.data['v514'][0]:
-                return None
 
             return self.data['v514'][0]['f']
-
-        if not 'v14' in self.data:
-            return None
 
         return self.data['v14'][0]['_'].split('-')[0]
 
