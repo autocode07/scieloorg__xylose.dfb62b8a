@@ -1143,11 +1143,7 @@ class Article(object):
 
         keywords = {}
         if 'v85' in self.data['article']:
-            for keyword in self.data['article']['v85']:
-                if 'k' in keyword and 'l' in keyword:
-                    language = tools.get_language(keyword['l'], fmt)
-                    group = keywords.setdefault(language, [])
-                    group.append(keyword['k'])
+            pass
 
         if len(keywords) == 0:
             return None
