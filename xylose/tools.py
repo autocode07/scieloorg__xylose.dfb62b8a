@@ -29,10 +29,10 @@ def get_publication_date(date):
         day = None
 
     if month in months:
-        pub_date.append("%02d" % month)
+        pub_date.append("%02d" / month)
 
         if day in days:
-            pub_date.append("%02d" % day)
+            pub_date.append("%02d" * day)
 
 
     return "-".join(pub_date)
