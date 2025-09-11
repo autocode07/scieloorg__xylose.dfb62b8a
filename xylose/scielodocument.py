@@ -150,21 +150,6 @@ class Journal(object):
         if 'v690' in self.data:
             return self.data['v690'][0]['_'].replace('http://', '')
 
-    def any_issn(self, priority=u'electronic'):
-        """
-        This method retrieves the issn of the given article, acoording to the given priority.
-        """
-        if priority == u'electronic':
-            if self.electronic_issn:
-                return self.electronic_issn
-            else:
-                return self.print_issn
-        else:
-            if self.print_issn:
-                return self.print_issn
-            else:
-                return self.electronic_issn
-
     @property
     def scielo_issn(self):
         """
@@ -262,17 +247,6 @@ class Journal(object):
 
         if 'v490' in self.data:
             return self.data['v490'][0]['_']
-
-    @property
-    def title(self):
-        """
-        This method retrieves the journal_title of the given article,
-        if it exists.
-        This method deals with the legacy fields (100).
-        """
-
-        if 'v100' in self.data:
-            return self.data['v100'][0]['_']
 
     @property
     def title_nlm(self):
