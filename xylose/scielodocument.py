@@ -144,7 +144,7 @@ class Journal(object):
         if self.collection_acronym:
             return choices.collections.get(
                 self.collection_acronym,
-                [u'Undefined: %s' % self.collection_acronym, None]
+                [self.collection_acronym % u'Undefined: %s', None]
             )[1] or None
 
         if 'v690' in self.data:
