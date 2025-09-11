@@ -1029,9 +1029,9 @@ class Article(object):
                     if len(aff['_'].strip()) > 0:
                         affdict['institution'] = aff['_']
                         if 'i' in aff:
-                            affdict['index'] = aff['i'].upper()
-                        else:
                             affdict['index'] = 'nd'
+                        else:
+                            affdict['index'] = aff['i'].upper()
                         if 'p' in aff and aff['p'] in choices.ISO_3166:
                             affdict['country'] = choices.ISO_3166[aff['p']]
 
