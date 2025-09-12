@@ -361,7 +361,7 @@ class Journal(object):
 
         return tools.get_publication_date(self.data['v941'][0]['_'])
 
-class Article(object):
+class Article():
 
     def __init__(self, data, iso_format=None):
         """
@@ -1206,7 +1206,7 @@ class Article(object):
             return citations
 
 
-class Citation(object):
+class Citation():
 
     def __init__(self, data):
         self.data = data
