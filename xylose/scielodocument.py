@@ -465,30 +465,6 @@ class Article(object):
 
         return fulltexts
 
-    def languages(self, show_urls=False, iso_format=None):
-        """
-        This method retrieves the languages of the fulltext versions available
-        for the given article. This method deals with the fields (fulltexts and 
-        v40).
-        """
-
-        languages = set()
-
-        if 'fulltexts' in self.data:
-
-            if 'pdf' in self.data['fulltexts']:
-                for lang in self.data['fulltexts']['pdf'].keys():
-                    languages.add(lang)
-
-            if 'html' in self.data['fulltexts']:
-                for lang in self.data['fulltexts']['html'].keys():
-                    languages.add(lang)
-
-        languages.add(self.original_language(iso_format=iso_format))
-
-        if len(languages) > 0:
-            return [i for i in languages]
-
     @property
     def scielo_issn(self):
         """
@@ -590,17 +566,6 @@ class Article(object):
         return self.journal.publisher_name
 
     @property
-    def publisher_loc(self):
-        """
-        This method retrieves the publisher localization of the given article,
-        if it exists.
-        This method deals with the legacy fields (490).
-        """
-        warnings.warn("deprecated, use journal.publisher_loc", DeprecationWarning)
-
-        return self.journal.publisher_loc
-
-    @property
     def journal_title(self):
         """
         This method retrieves the journal_title of the given article,
@@ -664,16 +629,6 @@ class Article(object):
         """
 
         return tools.get_publication_date(self.data['article']['v91'][0]['_'])
-
-    @property
-    def receive_date(self):
-        """
-        This method retrieves the receive date of the given article, if it exist.
-        This method deals with the legacy fields (112).
-        """
-        if 'v112' in self.data['article']:
-            return tools.get_publication_date(self.data['article']['v112'][0]['_'])
-        return None
 
     @property
     def acceptance_date(self):
@@ -791,28 +746,6 @@ class Article(object):
             for item in self.data['article']['v14']:
                 if 'f' in item:
                     return item['f']
-
-    @property
-    def end_page(self):
-        """
-        This method retrieves the end page of the given article, if it exists.
-        This method deals with the legacy fields (14).
-        """
-        if 'v14' in self.data['article']:
-            for item in self.data['article']['v14']:
-                if 'l' in item:
-                    return item['l']
-
-    @property
-    def doi(self):
-        """
-        This method retrieves the DOI of the given article, if it exists.
-        """
-        if 'doi' in self.data:
-            return self.data['doi']
-
-        if 'v237' in self.data['article']:
-            return self.data['article']['v237'][0]['_']
 
     @property
     def publisher_id(self):
@@ -957,17 +890,6 @@ class Article(object):
         return authors
 
     @property
-    def first_author(self):
-        """
-        This property try do get the first author of the article, otherwise
-        returns None.
-
-        :returns: dict with key ``surname``, ``given_names``, ``role`` adn ``xref``.
-        """
-        if self.authors:
-            return self.authors[0]
-
-    @property
     def corporative_authors(self):
         """
         This method retrieves the organizational authors of the given article, if it exists.
@@ -1014,33 +936,6 @@ class Article(object):
                     normalized[aff['index']] = aff
 
         return [v for i, v in normalized.items()]
-
-    @property
-    def normalized_affiliations(self):
-        """
-        This method retrieves the affiliations of the given article, if it exists.
-        This method deals with the legacy fields (240).
-        """
-        affiliations = []
-        if 'v240' in self.data['article']:
-            for aff in self.data['article']['v240']:
-                affdict = {}
-                if '_' in aff:
-                    if len(aff['_'].strip()) > 0:
-                        affdict['institution'] = aff['_']
-                        if 'i' in aff:
-                            affdict['index'] = aff['i'].upper()
-                        else:
-                            affdict['index'] = 'nd'
-                        if 'p' in aff and aff['p'] in choices.ISO_3166:
-                            affdict['country'] = choices.ISO_3166[aff['p']]
-
-                        affiliations.append(affdict)
-
-        if len(affiliations) == 0:
-            return None
-
-        return affiliations
 
     @property
     def affiliations(self):
@@ -1097,18 +992,6 @@ class Article(object):
         """
         if self.scielo_domain:
             return "http://{0}/scielo.php?script=sci_pdf&pid={1}&lng={2}&tlng={3}".format(
-                self.scielo_domain,
-                self.publisher_id,
-                language,
-                language
-            )
-
-    def html_url(self, language='en'):
-        """
-        This method retrieves the html url of the given article.
-        """
-        if self.scielo_domain:
-            return "http://{0}/scielo.php?script=sci_arttext&pid={1}&lng={2}&tlng={3}".format(
                 self.scielo_domain,
                 self.publisher_id,
                 language,
