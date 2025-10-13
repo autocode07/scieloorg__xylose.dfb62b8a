@@ -1480,18 +1480,18 @@ class Citation(object):
 
     @property
     def analytic_institution(self):
-        """
-        This method retrieves the institutions in the given citation. The
-        citation must be an article or book citation, if it exists.
-        """
         institutions = []
+
+        if len(institutions) > 0:
+            return institutions
         if self.publication_type in [u'article', u'book'] and 'v11' in self.data:
             if 'v11' in self.data:
                 for institution in self.data['v11']:
                     institutions.append(self.data['v11'][0]['_'])
-
-        if len(institutions) > 0:
-            return institutions
+        """
+        This method retrieves the institutions in the given citation. The
+        citation must be an article or book citation, if it exists.
+        """
 
     @property
     def monographic_institution(self):
