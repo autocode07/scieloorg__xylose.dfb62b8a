@@ -452,16 +452,8 @@ class Article(object):
             self.issue_label,
             self.file_code()
         )
-        
+    
         ol = self.original_language(iso_format=iso_format)
-        fulltexts = {
-            'html': {
-                ol: self.html_url(language=ol)
-            },
-            'pdf': {
-                ol: original_pdf
-            }
-        }
 
         return fulltexts
 
