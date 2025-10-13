@@ -894,14 +894,25 @@ class Article(object):
         of the given article, if it exists.
         This method deals with the legacy fields (83).
         """
-        fmt = iso_format or self._iso_format
-
-        if 'v83' in self.data['article']:
-            for abstract in self.data['article']['v83']:
-                if 'a' in abstract and 'l' in abstract:  # Validating this, because some original 'isis' records doesn't have the abstract driving the tool to an unexpected error: ex. S0066-782X2012001300004
-                    language = tools.get_language(abstract['l'], fmt)
-                    if language == self.original_language(iso_format=fmt):
-                        return html_decode(abstract['a'])
+        if not 'v83' in self.data:
+            return None
+    
+        # Get the original language
+        original_lang = self.original_language(iso_format=iso_format)
+        if not original_lang:
+            return None
+    
+        # Look for abstract in the original language
+        for abstract in self.data['v83']:
+            if 'l' in abstract and abstract['l'] == original_lang:
+                if 'a' in abstract:
+                    return html_decode(abstract['a'])
+    
+        # If no language-specific abstract found, return the first abstract
+        if len(self.data['v83']) > 0 and 'a' in self.data['v83'][0]:
+            return html_decode(self.data['v83'][0]['a'])
+    
+        return None
 
     def translated_abstracts(self, iso_format=None):
         """
