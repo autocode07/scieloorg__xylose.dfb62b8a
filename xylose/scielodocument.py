@@ -426,9 +426,53 @@ class Article(object):
         for the given article. This method deals with the fields (v601).
         v601: Field that extracts the fulltext languages from translations in the XML files
         """
-
-        if 'v601' in self.data['article']:
-            return [i['_'] for i in self.data['article']['v601']]
+    
+        if not 'v601' in self.data:
+            return None
+    
+        # Use the provided iso_format or fall back to instance format
+        format_to_use = iso_format or self._iso_format
+    
+        # Extract language codes from v601 field
+        langs = []
+        for item in self.data['v601']:
+            if '_' in item and item['_']:
+                langs.append(item['_'])
+    
+        if not langs:
+            return None
+    
+        # Convert to appropriate format if needed
+        if format_to_use == 'iso 639-2':
+            # Convert from ISO 639-1 to ISO 639-2 if needed
+            converted_langs = []
+            for lang in langs:
+                if lang in choices.ISO639_1_to_2:
+                    converted_langs.append(choices.ISO639_1_to_2[lang])
+                else:
+                    # If it's already in ISO 639-2 format or unknown, keep as is
+                    converted_langs.append(lang)
+            return converted_langs
+        elif format_to_use == 'iso 639-1':
+            # Keep as ISO 639-1 or convert if needed
+            converted_langs = []
+            for lang in langs:
+                # Check if it's already ISO 639-1 (2-letter code)
+                if len(lang) == 2:
+                    converted_langs.append(lang)
+                else:
+                    # Try to find reverse mapping from ISO 639-2 to ISO 639-1
+                    for iso1, iso2 in choices.ISO639_1_to_2.items():
+                        if iso2 == lang:
+                            converted_langs.append(iso1)
+                            break
+                    else:
+                        # If no conversion found, keep original
+                        converted_langs.append(lang)
+            return converted_langs
+        else:
+            # Return original format (None format)
+            return langs
 
     @property
     def issue_label(self):
