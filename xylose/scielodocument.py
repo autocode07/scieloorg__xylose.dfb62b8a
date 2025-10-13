@@ -1216,22 +1216,8 @@ class Citation(object):
         """
         This method retrieves the publication type of the citation.
         """
-
-        if 'v30' in self.data:
-            return u'article'
-        elif 'v53' in self.data:
-            return u'conference'
-        elif 'v18' in self.data:
-            if 'v51' in self.data:
-                return u'thesis'
-            else:
-                return u'book'
-        elif 'v150' in self.data:
-            return u'patent'
-        elif 'v37' in self.data:
-            return u'link'
-        else:
-            return u'undefined'
+        """TODO: Implement this function"""
+        pass
 
     @property
     def start_page(self):
