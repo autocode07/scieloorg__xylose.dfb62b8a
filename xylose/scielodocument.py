@@ -1206,7 +1206,7 @@ class Article(object):
             return citations
 
 
-class Citation(object):
+class Citation():
 
     def __init__(self, data):
         self.data = data
