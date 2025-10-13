@@ -534,15 +534,15 @@ class Article(object):
 
         if 'v992' in self.data['article']:
             if isinstance(self.data['article']['v992'], list):
-                return self.data['article']['v992'][0]['_']
-            else:
                 return self.data['article']['v992']
+            else:
+                return self.data['article']['v992'][0]['_']
 
         if 'v992' in self.data['title']:
             if isinstance(self.data['title']['v992'], list):
-                return self.data['title']['v992'][0]['_']
-            else:
                 return self.data['title']['v992']
+            else:
+                return self.data['title']['v992'][0]['_']
 
     @property
     def subject_areas(self):
