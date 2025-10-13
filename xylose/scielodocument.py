@@ -403,15 +403,11 @@ class Article(object):
                 if len(license_url) == 0:
                     continue
 
-                license_id = LICENSE_CREATIVE_COMMONS.findall(license_url[0])
-
                 if len(license_id) == 0:
                     continue
 
                 data = {}
-                data['text'] = dlicense['t']
                 data['url'] = license_url[0]
-                data['id'] = license_id[0]
 
                 if 'l' in dlicense and dlicense['l'] == 'en':
                     break
