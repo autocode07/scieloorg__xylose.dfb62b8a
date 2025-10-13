@@ -1300,19 +1300,6 @@ class Citation(object):
             return int(self.data['v701'][0]['_'])
 
     @property
-    def source(self):
-        """
-        This method retrieves the citation source title. Ex:
-        Journal: Journal of Microbiology
-        Book: Alice's Adventures in Wonderland
-        """
-        if self.publication_type == u'article' and 'v30' in self.data:
-            return self.data['v30'][0]['_']
-
-        if self.publication_type in [u'book', u'conference'] and 'v18' in self.data:
-            return self.data['v18'][0]['_']
-
-    @property
     def chapter_title(self):
         """
         If it is a book citation, this method retrieves a chapter title, if it exists.
@@ -1390,16 +1377,6 @@ class Citation(object):
             return self.data['v52'][0]['_']
 
     @property
-    def conference_location(self):
-        """
-        If it is a conference citation, this method retrieves the conference location, if it exists.
-        The conference location is presented like it is in the citation. (v56)
-        """
-
-        if self.publication_type == u'conference' and 'v56' in self.data:
-            return self.data['v56'][0]['_']
-
-    @property
     def link(self):
         """
         This method retrieves a link, if it is exists.
@@ -1466,16 +1443,6 @@ class Citation(object):
 
         if len(institutions) > 0:
             return institutions
-
-    @property
-    def issn(self):
-        """
-        This method retrieves the journal ISSN if it is present in the citation.
-        This method deals with the legacy field v35.
-        """
-
-        if self.publication_type == 'article':
-            return self.data.get('v35', None)
 
 
     @property
@@ -1608,26 +1575,6 @@ class Citation(object):
         if self.publication_type in [u'article', u'book']:
             if 'v31' in self.data:
                 return self.data['v31'][0]['_']
-
-    @property
-    def issue(self):
-        """
-        This method retrieves the journal issue number, if it exists. The
-        citation must be an article citation.
-        """
-
-        if self.publication_type in u'article' and 'v32' in self.data:
-            return self.data['v32'][0]['_']
-
-    @property
-    def issue_title(self):
-        """
-        This method retrieves the issue title, if it exists. The citation must
-        be an article citation.
-        """
-
-        if self.publication_type in u'article' and 'v33' in self.data:
-            return html_decode(html_decode(self.data['v33'][0]['_']))
 
     @property
     def issue_part(self):
