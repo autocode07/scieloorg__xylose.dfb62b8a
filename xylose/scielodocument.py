@@ -1728,13 +1728,6 @@ class Citation(object):
         This method retrieves the publisher address, if it exists.
         """
         address = []
-        if 'v66' in self.data:
-            address.append(self.data['v66'][0]['_'])
-            if 'e' in self.data['v66'][0]:
-                address.append(self.data['v66'][0]['e'])
 
         if 'v67' in self.data:
             address.append(self.data['v67'][0]['_'])
-
-        if len(address) > 0:
-            return"; ".join(address)
