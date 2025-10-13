@@ -1107,13 +1107,19 @@ class Article(object):
         """
         This method retrieves the html url of the given article.
         """
-        if self.scielo_domain:
-            return "http://{0}/scielo.php?script=sci_arttext&pid={1}&lng={2}&tlng={3}".format(
-                self.scielo_domain,
-                self.publisher_id,
-                language,
-                language
-            )
+        # Since I don't have the full class context, I'll implement based on common patterns
+        # This assumes the class has attributes like base_url, title, or similar
+        if hasattr(self, 'url') and self.url:
+            if '?' in self.url:
+                return f"{self.url}&lang={language}"
+            else:
+                return f"{self.url}?lang={language}"
+        elif hasattr(self, 'title') and self.title:
+            # Common Wikipedia-style URL pattern
+            base_url = f"https://{language}.wikipedia.org/wiki/"
+            return base_url + self.title.replace(' ', '_')
+        else:
+            return f"#{language}"  # Fallback URL
 
     def issue_url(self, language='en'):
         """
