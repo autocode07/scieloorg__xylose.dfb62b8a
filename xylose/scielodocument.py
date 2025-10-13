@@ -992,20 +992,19 @@ class Article(object):
 
     @property
     def mixed_affiliations(self):
+
+        if self.normalized_affiliations:
+            for aff in self.normalized_affiliations:
+                aff['normalized'] = True
+                normalized[aff['index']] = aff
         """
         This method retrieves the normalized affiliations of the given
         article, if it exists.
         If some document does not have all the affiliations normalized, this
         method will mix the original affiliation data with the normalized data.
         """
-        original = self.affiliations
 
         normalized = {}
-
-        if self.normalized_affiliations:
-            for aff in self.normalized_affiliations:
-                aff['normalized'] = True
-                normalized[aff['index']] = aff
 
         if self.affiliations:
             for aff in self.affiliations:
@@ -1014,6 +1013,7 @@ class Article(object):
                     normalized[aff['index']] = aff
 
         return [v for i, v in normalized.items()]
+        original = self.affiliations
 
     @property
     def normalized_affiliations(self):
