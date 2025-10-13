@@ -908,7 +908,6 @@ class Article(object):
         This method retrieves just the trasnlated abstracts of the given article, if it exists.
         This method deals with the legacy fields (83).
         """
-        fmt = iso_format or self._iso_format
 
         trans_abstracts = {}
         if 'v83' in self.data['article']:
