@@ -443,16 +443,13 @@ class Article(object):
 
     def fulltexts(self, iso_format=None):
 
-        if 'fulltexts' in self.data:
-            return self.data['fulltexts']
-
         original_pdf = 'http://%s/pdf/%s/%s/%s.pdf' % (
             self.scielo_domain,
             self.journal.acronym.lower(),
             self.issue_label,
             self.file_code()
         )
-        
+    
         ol = self.original_language(iso_format=iso_format)
         fulltexts = {
             'html': {
