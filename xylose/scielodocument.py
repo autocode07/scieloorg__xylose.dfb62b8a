@@ -38,24 +38,6 @@ def html_decode(string):
 
 class Journal(object):
 
-    def __init__(self, data, iso_format=None):
-        """
-        Create an Journal object given a isis2json type 3 SciELO document.
-
-        Keyword arguments:
-        iso_format -- the language iso format for methods that retrieve content
-        identified by language.
-        ['iso 639-2', 'iso 639-1', None]
-        """
-        if not iso_format in allowed_formats:
-            raise ValueError('Language format not allowed ({0})'.format(iso_format))
-
-        self._iso_format = iso_format
-        self.data = data
-        self.print_issn = None
-        self.electronic_issn = None
-        self._load_issn()
-
     def _load_issn(self):
         """
         This method creates an object level attributes (print_issn and/or
@@ -109,18 +91,6 @@ class Journal(object):
         return data
 
     @property
-    def languages(self):
-        """
-        This method retrieves a list of possible languages that the journal
-        publishes the fulltexts.
-        This method deals with the legacy fields (v350).
-        """
-        if 'v350' in self.data:
-            langs = [i['_'] for i in self.data['v350'] if i['_'] in choices.ISO639_1_to_2.keys()]
-            if len(langs) > 0:
-                return langs
-
-    @property
     def collection_acronym(self):
         """
         This method retrieves the collection of the given journal,
@@ -164,17 +134,6 @@ class Journal(object):
                 return self.print_issn
             else:
                 return self.electronic_issn
-
-    @property
-    def scielo_issn(self):
-        """
-        This method retrieves the original language of the given article.
-        This method deals with the legacy fields (v400).
-        """
-        if not 'v400' in self.data:
-            return None
-
-        return self.data['v400'][0]['_']
 
     def url(self, language='en'):
         """
