@@ -396,6 +396,8 @@ class Article(object):
         data = None
 
         if  'v540' in self.data:
+            data = self.journal.permissions
+        else:
             for dlicense in self.data['v540']:
                 if not 't' in dlicense:
                     continue
@@ -415,8 +417,6 @@ class Article(object):
 
                 if 'l' in dlicense and dlicense['l'] == 'en':
                     break
-        else:
-            data = self.journal.permissions
 
         return data
 
